@@ -1,0 +1,8 @@
+{
+  "name": "hospital-queue-pro",
+  "version": "6.0.0",
+  "description": "Hospital Queue Pro - patient tokens, reception, pharmacy/lab counters, TV display, admin",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=22.13" }
+}

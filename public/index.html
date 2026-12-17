@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hospital Queue Pro</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<div class="bg-shade" aria-hidden="true"></div>
+<canvas id="particles" aria-hidden="true"></canvas>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="/logo.svg" alt="Hospital logo">
+    <div><h1 id="brandName">City Care Hospital</h1><p id="brandTag">Your health, our priority</p></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-view="patient" class="active">Patient</button>
+    <button data-view="reception">Reception</button>
+    <button data-view="counters">Pharmacy / Lab</button>
+    <button data-view="tv">TV Display</button>
+    <button data-view="room">Doctor Room</button>
+    <button data-view="tour">3D Tour</button>
+    <button data-view="admin">Admin</button>
+  </nav>
+  <div class="top-actions">
+    <button id="langBtn" class="ghost">தமிழ்</button>
+    <span id="who"></span>
+    <button id="loginBtn" class="ghost">Staff Login</button>
+    <button id="logoutBtn" class="ghost" hidden>Logout</button>
+  </div>
+</header>
+
+<main>
+<!-- PATIENT -->
+<section id="view-patient" class="view active">
+  <div class="hero reveal">
+    <div>
+      <p class="kicker">Live hospital queue</p>
+      <h2>Token edunga.<br>Turn varumbodhu vaanga.</h2>
+      <p class="lead">Doctor status, waiting count, estimated time — ellame live. Phone-laye token edukalam, queue-la nikka venaam.</p>
+      <div class="btns">
+        <button class="primary" onclick="document.getElementById('selfTokenCard').scrollIntoView({behavior:'smooth'})">Get My Token</button>
+        <button class="ghost-dark" id="voiceTestBtn">🔊 Tamil Voice</button>
+      </div>
+      <div class="hero-stats">
+        <div><b id="statDoctors">0</b><span>doctors</span></div>
+        <div><b id="statWaiting">0</b><span>waiting</span></div>
+        <div><b id="statEmergency">0</b><span>emergency</span></div>
+      </div>
+    </div>
+    <div class="token-3d" id="token3d" aria-hidden="true">
+      <div class="ring r1"></div><div class="ring r2"></div>
+      <div class="big-token"><span>Now Serving</span><strong id="heroServing">—</strong><small id="heroDoctor">Doctor queue live</small></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <article class="card reveal" id="selfTokenCard">
+      <h3>🎟️ Get token (self)</h3>
+      <label>Doctor<select id="stDoctor"></select></label>
+      <div class="grid2 inner">
+        <label>Patient name *<input id="stName" placeholder="Your name"></label>
+        <label>Age<input id="stAge" type="number" min="0" max="120"></label>
+      </div>
+      <label>Mobile (optional)<input id="stPhone" type="tel" placeholder="9876543210"></label>
+      <label class="check"><input type="checkbox" id="stEmergency"> 🚨 Emergency / priority</label>
+      <button class="primary wide" id="stBtn">Issue My Token</button>
+      <div id="slip" class="slip" hidden></div>
+      <p class="msg" id="stMsg"></p>
+    </article>
+
+    <article class="card reveal">
+      <h3>🔍 Track my token</h3>
+      <label>Doctor<select id="trDoctor"></select></label>
+      <label>Token number<input id="trNo" type="number" min="1" placeholder="15"></label>
+      <button class="primary wide" id="trBtn">Check Status</button>
+      <p class="msg big-msg" id="trMsg"></p>
+      <hr>
+      <h3>📅 Book appointment</h3>
+      <label>Doctor<select id="apDoctor"></select></label>
+      <div class="grid2 inner">
+        <label>Name *<input id="apName"></label>
+        <label>Mobile<input id="apPhone" type="tel"></label>
+        <label>Date<input id="apDay" type="date"></label>
+        <label>Time<input id="apTime" type="time"></label>
+      </div>
+      <button class="primary wide" id="apBtn">Book Appointment</button>
+      <p class="msg" id="apMsg"></p>
+    </article>
+  </div>
+
+  <h3 class="section-title reveal">Doctors live status</h3>
+  <div class="cards" id="doctorCards"></div>
+  <p class="foot">Updated: <span id="upd">–</span> · <span id="brandPhone"></span> · Created &amp; Edited by MANO</p>
+</section>
+
+<!-- RECEPTION -->
+<section id="view-reception" class="view">
+  <div class="card reveal">
+    <h3>🧑‍💼 Reception desk</h3>
+    <label>Doctor<select id="rcDoctor"></select></label>
+    <div class="grid3">
+      <div class="stat"><span>Waiting</span><b id="rcWait">–</b></div>
+      <div class="stat"><span>Now serving</span><b id="rcServ">–</b></div>
+      <div class="stat"><span>Status</span><b id="rcStat" class="small">–</b></div>
+    </div>
+    <button class="primary huge" id="rcNext">Call Next ▶</button>
+    <p class="msg" id="rcMsg"></p>
+  </div>
+  <div class="card reveal">
+    <h3>📋 All doctors queue — today</h3>
+    <div class="scroll"><table><thead><tr><th>Doctor</th><th>Room</th><th>Status</th><th>Now serving</th><th>Waiting</th><th>Emergency</th><th>Approx wait</th></tr></thead><tbody id="rcSummary"></tbody></table></div>
+  </div>
+  <div class="grid2">
+    <article class="card reveal">
+      <h3>Issue token</h3>
+      <label>Patient name *<input id="rcName"></label>
+      <div class="grid2 inner">
+        <label>Age<input id="rcAge" type="number" min="0" max="120"></label>
+        <label>Mobile<input id="rcPhone" type="tel"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="rcEmergency"> 🚨 Emergency / priority</label>
+      <button class="primary wide" id="rcIssue">Issue Token</button>
+      <p class="msg" id="rcIssueMsg"></p>
+      <hr>
+      <h3>Patient history search</h3>
+      <label>Name / mobile<input id="histQ" placeholder="Search..."></label>
+      <button class="alt wide" id="histBtn">Search History</button>
+      <div id="histOut" class="scroll"></div>
+    </article>
+    <article class="card reveal">
+      <h3>Today's queue</h3>
+      <div class="scroll"><table><thead><tr><th>Token</th><th>Name</th><th>Status</th><th>Action</th></tr></thead><tbody id="rcQueue"></tbody></table></div>
+      <hr>
+      <h3>Doctor timing &amp; notice</h3>
+      <div class="grid2 inner">
+        <label>Mode<select id="fMode"><option value="auto">Auto (by time)</option><option value="manual">Manual</option></select></label>
+        <label>Manual status<select id="fStat"><option>Available</option><option>On lunch break</option><option>Not arrived yet</option><option>Left for the day</option></select></label>
+        <label>Arrival<input id="fArr" type="time"></label>
+        <label>Until<input id="fTill" type="time"></label>
+        <label>Lunch from<input id="fLF" type="time"></label>
+        <label>Lunch to<input id="fLT" type="time"></label>
+        <label>Minutes / patient<input id="fAvg" type="number" min="1" max="120"></label>
+      </div>
+      <label>Notice<input id="fNotice" maxlength="120" placeholder="Doctor will be 30 min late"></label>
+      <button class="primary wide" id="fSave">Save Timing</button>
+      <p class="msg" id="fMsg"></p>
+    </article>
+  </div>
+</section>
+
+<!-- COUNTERS -->
+<section id="view-counters" class="view">
+  <div class="grid2">
+    <article class="card reveal">
+      <h3>💊 Pharmacy counter</h3>
+      <div class="grid2 inner">
+        <div class="stat"><span>Waiting</span><b id="phWait">0</b></div>
+        <div class="stat"><span>Serving</span><b id="phServ">—</b></div>
+      </div>
+      <label>Patient name<input id="phName"></label>
+      <div class="btns"><button class="primary" id="phIssue">Issue PH Token</button><button class="alt" id="phNext">Call Next ▶</button></div>
+      <div class="scroll"><table><tbody id="phQueue"></tbody></table></div>
+      <p class="msg" id="phMsg"></p>
+    </article>
+    <article class="card reveal">
+      <h3>🧪 Lab counter</h3>
+      <div class="grid2 inner">
+        <div class="stat"><span>Waiting</span><b id="labWait">0</b></div>
+        <div class="stat"><span>Serving</span><b id="labServ">—</b></div>
+      </div>
+      <label>Patient name<input id="labName"></label>
+      <div class="btns"><button class="primary" id="labIssue">Issue LAB Token</button><button class="alt" id="labNext">Call Next ▶</button></div>
+      <div class="scroll"><table><tbody id="labQueue"></tbody></table></div>
+      <p class="msg" id="labMsg"></p>
+    </article>
+  </div>
+</section>
+
+<!-- TV -->
+<section id="view-tv" class="view">
+  <div class="tv-head reveal">
+    <h2 id="tvBrand">Hospital</h2>
+    <div><div id="clock">--:--</div><div id="date"></div></div>
+    <button class="primary" id="soundBtn">🔊 Enable Sound</button>
+  </div>
+  <div class="tv-grid">
+    <div class="tv-stage reveal" id="tvStage"></div>
+    <div id="tvList"></div>
+  </div>
+</section>
+
+<!-- ROOM -->
+<section id="view-room" class="view">
+  <div class="card reveal">
+    <h3>🚪 Doctor room display</h3>
+    <label>Doctor<select id="roomDoctor"></select></label>
+    <div class="room-stage" id="roomStage"></div>
+  </div>
+</section>
+
+<!-- TOUR -->
+<section id="view-tour" class="view">
+  <div class="card reveal">
+    <h3>🎬 3D Hospital Tour</h3>
+    <div class="tour-scene" id="tourScene"></div>
+    <div id="tourDetail" class="tour-detail"></div>
+  </div>
+</section>
+
+<!-- ADMIN -->
+<section id="view-admin" class="view">
+  <div class="banner" id="pwWarn" hidden>⚠ Default password use panringa. First password change pannunga — illana staff actions work aagaadhu.</div>
+  <div class="card reveal">
+    <h3>✅ Setup checklist — neenga change pannanum</h3>
+    <ol class="checklist">
+      <li>Admin password change pannunga</li>
+      <li>Hospital name, tagline, phone set pannunga</li>
+      <li>Doctors add pannunga — room, specialization</li>
+      <li>Staff accounts check pannunga</li>
+      <li>Privacy mode choose pannunga</li>
+      <li>Branches irundha add pannunga</li>
+      <li>Doctor leave dates mark pannunga</li>
+      <li>TV / doctor room screen open panni test pannunga</li>
+      <li>Backup download panni safe-a vechukonga</li>
+    </ol>
+  </div>
+  <div class="grid2">
+    <article class="card reveal">
+      <h3>Hospital details</h3>
+      <label>Name *<input id="sName" maxlength="60"></label>
+      <label>Tagline<input id="sTag" maxlength="100"></label>
+      <label>Phone<input id="sPhone" maxlength="30"></label>
+      <label class="check"><input type="checkbox" id="sPrivacy"> Privacy mode (TV-la patient name hide)</label>
+      <label>Voice language
+        <select id="sVoice"><option value="ta-IN">Tamil</option><option value="en-IN">English</option><option value="hi-IN">Hindi</option></select>
+      </label>
+      <button class="primary wide" id="sSave">Save Details</button>
+      <p class="msg" id="sMsg"></p>
+      <hr>
+      <h3>Branches</h3>
+      <div id="branchList"></div>
+      <label>Branch name<input id="bName"></label>
+      <label>Address<input id="bAddr"></label>
+      <button class="alt wide" id="bAdd">Add Branch</button>
+    </article>
+    <article class="card reveal">
+      <h3>Doctors</h3>
+      <div class="scroll"><table><thead><tr><th>Name</th><th>Dept</th><th>Room</th><th>Active</th></tr></thead><tbody id="adminDocs"></tbody></table></div>
+      <div class="grid2 inner">
+        <label>Name<input id="nName" placeholder="Dr. Ravi"></label>
+        <label>Department<input id="nDept" placeholder="General"></label>
+        <label>Specialization<input id="nSpec"></label>
+        <label>Room<input id="nRoom" placeholder="Room 105"></label>
+        <label>Prefix<input id="nPre" maxlength="3" placeholder="G"></label>
+        <label>Branch<select id="nBranch"></select></label>
+      </div>
+      <button class="primary wide" id="addDoc">Add Doctor</button>
+      <p class="msg" id="docMsg"></p>
+      <hr>
+      <h3>Doctor leave</h3>
+      <label>Doctor<select id="lvDoctor"></select></label>
+      <div class="grid2 inner">
+        <label>Date<input id="lvDay" type="date"></label>
+        <label>Reason<input id="lvReason"></label>
+      </div>
+      <button class="alt wide" id="lvAdd">Mark Leave</button>
+      <div id="leaveList"></div>
+    </article>
+  </div>
+  <div class="grid2">
+    <article class="card reveal">
+      <h3>Staff accounts</h3>
+      <div class="scroll"><table><thead><tr><th>Username</th><th>Role</th><th></th></tr></thead><tbody id="users"></tbody></table></div>
+      <div class="grid2 inner">
+        <label>Username<input id="uName"></label>
+        <label>Password (min 8)<input id="uPass" type="password"></label>
+        <label>Role<select id="uRole"><option>reception</option><option>pharmacy</option><option>lab</option><option>admin</option></select></label>
+      </div>
+      <button class="primary wide" id="addUser">Create Account</button>
+      <p class="msg" id="userMsg"></p>
+      <hr>
+      <h3>My password</h3>
+      <label>Current<input id="pwCur" type="password"></label>
+      <label>New (min 8)<input id="pwNew" type="password"></label>
+      <button class="alt wide" id="pwBtn">Change Password</button>
+      <p class="msg" id="pwMsg"></p>
+    </article>
+    <article class="card reveal">
+      <h3>Reports &amp; analytics</h3>
+      <div class="btns">
+        <select id="repDays" style="width:auto"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option></select>
+        <button class="alt" id="repLoad">Load Report</button>
+        <button class="alt" id="csvBtn">Download CSV</button>
+        <button class="alt" id="backupBtn">Download Backup</button>
+      </div>
+      <canvas id="chart" width="640" height="240"></canvas>
+      <div class="scroll"><table><thead><tr><th>Date</th><th>Doctor</th><th>Total</th><th>Done</th><th>Emergency</th><th>Avg wait</th></tr></thead><tbody id="rep"></tbody></table></div>
+      <hr>
+      <h3>Appointments</h3>
+      <div class="scroll"><table><thead><tr><th>Date</th><th>Time</th><th>Patient</th><th>Doctor</th></tr></thead><tbody id="appts"></tbody></table></div>
+      <hr>
+      <h3>Audit log</h3>
+      <div class="scroll"><table><tbody id="audit"></tbody></table></div>
+    </article>
+  </div>
+</section>
+</main>
+
+<div class="modal" id="loginModal" hidden>
+  <div class="modal-card">
+    <img src="/logo.svg" alt="" class="modal-logo">
+    <h3>Staff Login</h3>
+    <label>Username<input id="liUser" autocomplete="username"></label>
+    <label>Password<input id="liPass" type="password" autocomplete="current-password"></label>
+    <button class="primary wide" id="liBtn">Sign In</button>
+    <button class="alt wide" id="liClose">Close</button>
+    <p class="msg" id="liMsg"></p>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<script src="/app.js"></script>
+</body>
+</html>
